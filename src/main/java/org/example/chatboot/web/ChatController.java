@@ -9,14 +9,14 @@ import reactor.core.publisher.Flux;
 
 @RestController
 public class ChatController {
-    private AIAgent aiAgent;
+    private final AIAgent aiAgent;
 
     public ChatController(AIAgent aiAgent) {
         this.aiAgent = aiAgent;
     }
 
     @GetMapping(value = "/chat", produces = MediaType.TEXT_PLAIN_VALUE)
-    public Flux<String> chat(@RequestParam(name = "query") String query) {
+    public String chat(@RequestParam(name = "query") String query) {
         return aiAgent.askAgent(query);
     }
 }

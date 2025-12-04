@@ -1,18 +1,25 @@
 package org.example.chatboot.agents;
-import org.example.chatboot.tools.AITolls;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.GetMapping;
 import reactor.core.publisher.Flux;
+
+import java.util.Arrays;
 
 @Component
 public class AIAgent {
     private final ChatClient chatClient;
 
 
-    public AIAgent(ChatClient.Builder builder, ChatMemory memory, AITolls tolls) {
+    public AIAgent(ChatClient.Builder builder, ChatMemory memory, ToolCallbackProvider tools) {
+        Arrays.stream(tools.getToolCallbacks()).forEach(toolCallback -> {
+            System.out.println("----------------------");
+            System.out.println(toolCallback.getToolDefinition());
+            System.out.println("----------------------");
+        });
         this.chatClient = builder
                 .defaultSystem("""
                 Vous etes un assistant qui se charge de répondre aux questions
@@ -20,14 +27,14 @@ public class AIAgent {
                 Si aucun contexte n'est fourni, répond avec JE NE SAIS PAS.
                 """)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(memory).build())
-                .defaultTools(tolls)
+                .defaultToolCallbacks(tools)
                 .build();
     }
 
     @GetMapping("/chat")
-    public Flux<String> askAgent(String query) {
+    public String askAgent(String query) {
         return chatClient.prompt()
                 .user(query)
-                .stream().content();
+                .call().content();
     }
 }
